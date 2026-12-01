@@ -4,6 +4,8 @@
 
 [![Deploy with Clawnify](https://app.clawnify.com/deploy-button.svg)](https://app.clawnify.com/deploy?repo=clawnify/OpenKitchen)
 
+Part of the [Clawnify v1 library](https://www.clawnify.com/v1/recipe-costing?utm_source=github&utm_medium=readme&utm_campaign=OpenKitchen): working internal apps you add to your workspace and adapt to your business.
+
 Open-source **restaurant & central-kitchen back-of-house software** — a free,
 self-hostable alternative to Apicbase, MarketMan, Craftable, MarginEdge, Restaurant365,
 xtraCHEF, WISK, meez, Nory, Fullsoon and Supy. It owns your kitchen's cost graph —
