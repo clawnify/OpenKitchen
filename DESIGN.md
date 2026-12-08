@@ -36,33 +36,37 @@ routes.ts, domain/*}`, schema in `src/server/schema.sql`. Uploads (invoice & doc
 scans) go to R2 via `src/server/uploads.ts` (`storage: true`). UUID string PKs,
 generated server-side with `crypto.randomUUID()`; money in integer cents.
 
-## Navigation (260px sidebar)
+## Navigation (`<AppNav>`, a 275px sidebar)
 
-Grouped, each group titled with a muted eyebrow:
+The app's name opens the **Dashboard** (its home screen). Below it, groups
+titled with sentence-case labels:
 
-- **Overview** — Dashboard
 - **Menu** — Recipes, Ingredients, Suppliers
 - **Operations** — Inventory, Production, Invoices
 - **Compliance** — Documents
 
-The one coral primary action is per-screen and contextual (New recipe / New
-ingredient / Log count / New invoice / New document).
+Each screen opens with a 40px toolbar: the title with its count, actions at the
+right. The one ink primary action is per-screen and contextual (New recipe / New
+ingredient / Log count / New invoice / New document). Coral is the app's accent,
+never a button.
 
 ## Screens
 
-Every screen is zoned cards opened by eyebrows; numbers are tabular with footer
-aggregates; enumerable values (category, unit, allergen, status) are chips, and
+List screens are tables run directly on the white page; the dashboard and the
+record pages are white cards opened by sentence-case title rows. Numbers are
+tabular with footer aggregates; enumerable values (category, unit, allergen, status) are chips, and
 attention states (over-target, expiring, unreconciled) are tinted badges.
 
 - **Dashboard** — a KPI row (`GET /api/state`): weighted **food-cost %**, **stock
-  value**, **open invoices**, **expiring documents**. Then zones: *Dishes over
+  value**, **open invoices**, **expiring documents** as compact stat tiles. Then
+cards: *Dishes over
   target* (worst food-cost % first), *Cost drift* (ingredients whose price moved
   most, from `supplier_price_history`), *Reorder now* (at/under par), *Expiring
   soon* (documents). Empty state is borderless with the one next action.
 - **Recipes** — list with rolled-up **cost / yield unit**, price, margin, food-cost %
-  badge (green under target, amber/red over). Detail page: a *Yield* zone, a
-  *Bill of materials* zone (ingredients + nested preps, each line showing qty·unit
-  and its cost contribution, footer = total plate cost), and a *Cost history* zone.
+  badge (green under target, amber/red over). Detail page: a *Yield* card, a
+  *Bill of materials* card (ingredients + nested preps, each line showing qty·unit
+  and its cost contribution, footer = total plate cost), and a *Cost history* card.
   A `prep` looks identical but has no menu price.
 - **Ingredients** — table: name, category chip, base unit, **current cost/unit**,
   supplier, par level, allergen chips. Row → cost-history sparkline. Cost is
@@ -76,7 +80,7 @@ attention states (over-target, expiring, unreconciled) are tinted badges.
   land here too.
 - **Invoices** — list with supplier, number, date, total, and a status badge
   (`pending` / `reconciled` / `paid`); a source chip marks `agent-ocr`. Detail shows
-  scanned image alongside editable lines, each matchable to an ingredient; the coral
+  scanned image alongside editable lines, each matchable to an ingredient; the ink
   action is **Reconcile** (updates costs + price history). Most invoices arrive
   already drafted by the agent — this screen is the human's review surface.
 - **Documents** — licenses/permits/leases/HACCP with issuer, reference, expiry, and

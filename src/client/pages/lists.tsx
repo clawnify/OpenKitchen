@@ -1,5 +1,5 @@
 import { money, qty, useApi } from "../lib";
-import { Badge, Card, Empty, Toolbar, Zone } from "../ui";
+import { Badge, Empty, Note, Table, TableSkeleton, Td, Th, Toolbar, Tr } from "../ui";
 
 // ─── Suppliers ───────────────────────────────────────────────────────────────
 interface Supplier {
@@ -14,39 +14,35 @@ export function SuppliersPage() {
   const rows = data ?? [];
   return (
     <>
-      <Toolbar title="Suppliers" />
-      <div className="mx-auto max-w-[75rem] space-y-6 p-6">
-        <Card>
-          <Zone eyebrow={`Suppliers · ${rows.length}`}>
-            {loading ? (
-              <p className="text-sm text-muted">Loading…</p>
-            ) : rows.length === 0 ? (
-              <Empty>No suppliers yet.</Empty>
-            ) : (
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-left text-xs font-semibold uppercase tracking-wide text-muted">
-                    <th className="py-2">Name</th>
-                    <th className="py-2">Contact</th>
-                    <th className="py-2">Email</th>
-                    <th className="py-2">Phone</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((s) => (
-                    <tr key={s.id} className="border-t border-border">
-                      <td className="py-2 text-foreground">{s.name}</td>
-                      <td className="py-2 text-muted">{s.contact_name ?? "—"}</td>
-                      <td className="py-2 text-muted">{s.email ?? "—"}</td>
-                      <td className="py-2 text-muted">{s.phone ?? "—"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </Zone>
-        </Card>
-      </div>
+      <Toolbar title="Suppliers" count={loading ? undefined : rows.length} />
+      {loading ? (
+        <TableSkeleton columns={4} />
+      ) : rows.length === 0 ? (
+        <Empty title="No suppliers yet">
+          Ask your agent to add the suppliers you buy from.
+        </Empty>
+      ) : (
+        <Table>
+          <thead>
+            <tr>
+              <Th>Name</Th>
+              <Th>Contact</Th>
+              <Th>Email</Th>
+              <Th>Phone</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((s) => (
+              <Tr key={s.id}>
+                <Td>{s.name}</Td>
+                <Td muted>{s.contact_name ?? "—"}</Td>
+                <Td muted>{s.email ?? "—"}</Td>
+                <Td muted className="tnum">{s.phone ?? "—"}</Td>
+              </Tr>
+            ))}
+          </tbody>
+        </Table>
+      )}
     </>
   );
 }
@@ -67,49 +63,46 @@ export function InventoryPage() {
   const rows = data ?? [];
   return (
     <>
-      <Toolbar title="Inventory" subtitle="Latest counts vs par" />
-      <div className="mx-auto max-w-[75rem] space-y-6 p-6">
-        <Card>
-          <Zone eyebrow={`On hand · ${rows.length}`}>
-            {loading ? (
-              <p className="text-sm text-muted">Loading…</p>
-            ) : rows.length === 0 ? (
-              <Empty>No ingredients to count yet.</Empty>
-            ) : (
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-left text-xs font-semibold uppercase tracking-wide text-muted">
-                    <th className="py-2">Ingredient</th>
-                    <th className="py-2 text-right">On hand</th>
-                    <th className="py-2 text-right">Par</th>
-                    <th className="py-2 text-right">Value</th>
-                    <th className="py-2">Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((r) => (
-                    <tr key={r.id} className="border-t border-border">
-                      <td className="py-2 text-foreground">{r.name}</td>
-                      <td className="tnum py-2 text-right">{qty(r.on_hand, r.unit)}</td>
-                      <td className="tnum py-2 text-right text-muted">{qty(r.par_level)}</td>
-                      <td className="tnum py-2 text-right text-muted">
-                        {money((r.on_hand ?? 0) * r.cost_cents)}
-                      </td>
-                      <td className="py-2">
-                        {r.below_par ? (
-                          <Badge tone="warning">below par</Badge>
-                        ) : (
-                          <Badge tone="success">ok</Badge>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </Zone>
-        </Card>
-      </div>
+      <Toolbar title="Inventory" count={loading ? undefined : rows.length} />
+      {loading ? (
+        <TableSkeleton columns={5} />
+      ) : rows.length === 0 ? (
+        <Empty title="Nothing to count yet">
+          Each ingredient shows up here for counting once it is added.
+        </Empty>
+      ) : (
+        <>
+          <Table>
+            <thead>
+              <tr>
+                <Th>Ingredient</Th>
+                <Th num>On hand</Th>
+                <Th num>Par</Th>
+                <Th num>Value</Th>
+                <Th>Status</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <Tr key={r.id}>
+                  <Td>{r.name}</Td>
+                  <Td num>{qty(r.on_hand, r.unit)}</Td>
+                  <Td num muted>{qty(r.par_level)}</Td>
+                  <Td num muted>{money((r.on_hand ?? 0) * r.cost_cents)}</Td>
+                  <Td>
+                    {r.below_par ? (
+                      <Badge tone="warning">Below par</Badge>
+                    ) : (
+                      <Badge tone="success">OK</Badge>
+                    )}
+                  </Td>
+                </Tr>
+              ))}
+            </tbody>
+          </Table>
+          <Note>Latest counts against par.</Note>
+        </>
+      )}
     </>
   );
 }
@@ -123,44 +116,46 @@ interface Run {
   run_date: string;
   source: string;
 }
+const SOURCE: Record<string, string> = { manual: "Manual", agent: "Agent", pos: "POS" };
+
 export function ProductionPage() {
   const { data, loading } = useApi<Run[]>("/api/production-runs");
   const rows = data ?? [];
   return (
     <>
-      <Toolbar title="Production" subtitle="What was made — drives theoretical usage" />
-      <div className="mx-auto max-w-[75rem] space-y-6 p-6">
-        <Card>
-          <Zone eyebrow={`Runs · ${rows.length}`}>
-            {loading ? (
-              <p className="text-sm text-muted">Loading…</p>
-            ) : rows.length === 0 ? (
-              <Empty>No production logged yet.</Empty>
-            ) : (
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-left text-xs font-semibold uppercase tracking-wide text-muted">
-                    <th className="py-2">Recipe</th>
-                    <th className="py-2 text-right">Qty</th>
-                    <th className="py-2">Date</th>
-                    <th className="py-2">Source</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((r) => (
-                    <tr key={r.id} className="border-t border-border">
-                      <td className="py-2 text-foreground">{r.recipe_name}</td>
-                      <td className="tnum py-2 text-right">{qty(r.qty, r.yield_unit)}</td>
-                      <td className="tnum py-2 text-muted">{r.run_date}</td>
-                      <td className="py-2 text-muted">{r.source}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </Zone>
-        </Card>
-      </div>
+      <Toolbar title="Production" count={loading ? undefined : rows.length} />
+      {loading ? (
+        <TableSkeleton columns={4} />
+      ) : rows.length === 0 ? (
+        <Empty title="No production logged yet">
+          Production runs drive theoretical usage. Your agent logs them, or turns point-of-sale
+          sales into runs.
+        </Empty>
+      ) : (
+        <>
+          <Table>
+            <thead>
+              <tr>
+                <Th>Recipe</Th>
+                <Th num>Qty</Th>
+                <Th>Date</Th>
+                <Th>Source</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <Tr key={r.id}>
+                  <Td>{r.recipe_name}</Td>
+                  <Td num>{qty(r.qty, r.yield_unit)}</Td>
+                  <Td muted className="tnum">{r.run_date}</Td>
+                  <Td muted>{SOURCE[r.source] ?? r.source}</Td>
+                </Tr>
+              ))}
+            </tbody>
+          </Table>
+          <Note>What was made. It drives theoretical usage.</Note>
+        </>
+      )}
     </>
   );
 }
