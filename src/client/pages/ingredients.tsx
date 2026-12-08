@@ -1,5 +1,5 @@
 import { money, qty, useApi } from "../lib";
-import { Card, Chip, Empty, Toolbar, Zone } from "../ui";
+import { Chip, Empty, Note, Table, TableSkeleton, Td, Th, Toolbar, Tr } from "../ui";
 
 interface Ingredient {
   id: string;
@@ -16,56 +16,51 @@ export function IngredientsPage() {
   const rows = data ?? [];
   return (
     <>
-      <Toolbar title="Ingredients" subtitle="Cost per unit updates when invoices are reconciled" />
-      <div className="mx-auto max-w-[75rem] space-y-6 p-6">
-        <Card>
-          <Zone eyebrow={`Ingredients · ${rows.length}`}>
-            {loading ? (
-              <p className="text-sm text-muted">Loading…</p>
-            ) : rows.length === 0 ? (
-              <Empty>No ingredients yet. Your agent adds these as invoices come in.</Empty>
-            ) : (
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-left text-xs font-semibold uppercase tracking-wide text-muted">
-                    <th className="py-2">Name</th>
-                    <th className="py-2">Category</th>
-                    <th className="py-2 text-right">Cost / unit</th>
-                    <th className="py-2 text-right">Par</th>
-                    <th className="py-2">Allergens</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((r) => (
-                    <tr key={r.id} className="border-t border-border">
-                      <td className="py-2 text-foreground">{r.name}</td>
-                      <td className="py-2">{r.category && <Chip>{r.category}</Chip>}</td>
-                      <td className="tnum py-2 text-right">
-                        {money(r.cost_cents)}
-                        <span className="text-muted"> /{r.unit}</span>
-                      </td>
-                      <td className="tnum py-2 text-right text-muted">
-                        {qty(r.par_level, r.unit)}
-                      </td>
-                      <td className="py-2">
-                        <span className="flex flex-wrap gap-1">
-                          {(r.allergens ?? "")
-                            .split(",")
-                            .map((a) => a.trim())
-                            .filter(Boolean)
-                            .map((a) => (
-                              <Chip key={a}>{a}</Chip>
-                            ))}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </Zone>
-        </Card>
-      </div>
+      <Toolbar title="Ingredients" count={loading ? undefined : rows.length} />
+      {loading ? (
+        <TableSkeleton columns={5} />
+      ) : rows.length === 0 ? (
+        <Empty title="No ingredients yet">Your agent adds these as invoices come in.</Empty>
+      ) : (
+        <>
+          <Table>
+            <thead>
+              <tr>
+                <Th>Name</Th>
+                <Th>Category</Th>
+                <Th num>Cost / unit</Th>
+                <Th num>Par</Th>
+                <Th>Allergens</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <Tr key={r.id}>
+                  <Td>{r.name}</Td>
+                  <Td>{r.category && <Chip>{r.category}</Chip>}</Td>
+                  <Td num>
+                    {money(r.cost_cents)}
+                    <span className="text-muted"> /{r.unit}</span>
+                  </Td>
+                  <Td num muted>{qty(r.par_level, r.unit)}</Td>
+                  <Td>
+                    <span className="flex gap-1">
+                      {(r.allergens ?? "")
+                        .split(",")
+                        .map((a) => a.trim())
+                        .filter(Boolean)
+                        .map((a) => (
+                          <Chip key={a}>{a}</Chip>
+                        ))}
+                    </span>
+                  </Td>
+                </Tr>
+              ))}
+            </tbody>
+          </Table>
+          <Note>Cost per unit updates when invoices are reconciled.</Note>
+        </>
+      )}
     </>
   );
 }

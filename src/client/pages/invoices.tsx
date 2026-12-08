@@ -1,8 +1,21 @@
 import { useState } from "react";
-import { ArrowLeft, Check, ScanLine } from "lucide-react";
-import { navigate } from "../router";
+import { Check, ScanLine } from "lucide-react";
 import { api, money, qty, useApi } from "../lib";
-import { Badge, Button, Card, Chip, Empty, Toolbar, Zone } from "../ui";
+import {
+  Badge,
+  Button,
+  Card,
+  CardTitle,
+  Chip,
+  Empty,
+  Note,
+  Table,
+  TableSkeleton,
+  Td,
+  Th,
+  Toolbar,
+  Tr,
+} from "../ui";
 
 interface Invoice {
   id: string;
@@ -15,9 +28,9 @@ interface Invoice {
 }
 
 function statusBadge(status: string) {
-  if (status === "reconciled") return <Badge tone="success">reconciled</Badge>;
-  if (status === "paid") return <Badge tone="success">paid</Badge>;
-  return <Badge tone="warning">pending</Badge>;
+  if (status === "reconciled") return <Badge tone="success">Reconciled</Badge>;
+  if (status === "paid") return <Badge tone="success">Paid</Badge>;
+  return <Badge tone="warning">Pending</Badge>;
 }
 
 export function InvoicesPage() {
@@ -25,53 +38,50 @@ export function InvoicesPage() {
   const rows = data ?? [];
   return (
     <>
-      <Toolbar title="Invoices" subtitle="Supplier invoices — most arrive already scanned by your agent" />
-      <div className="mx-auto max-w-[75rem] space-y-6 p-6">
-        <Card>
-          <Zone eyebrow={`Invoices · ${rows.length}`}>
-            {loading ? (
-              <p className="text-sm text-muted">Loading…</p>
-            ) : rows.length === 0 ? (
-              <Empty>No invoices yet. Send a photo to your agent on WhatsApp to log the first.</Empty>
-            ) : (
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-left text-xs font-semibold uppercase tracking-wide text-muted">
-                    <th className="py-2">Supplier</th>
-                    <th className="py-2">Number</th>
-                    <th className="py-2">Date</th>
-                    <th className="py-2 text-right">Total</th>
-                    <th className="py-2">Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((r) => (
-                    <tr
-                      key={r.id}
-                      className="cursor-pointer border-t border-border hover:bg-sunken"
-                      onClick={() => navigate(`/invoices/${r.id}`)}
-                    >
-                      <td className="py-2 text-foreground">{r.supplier_name ?? "—"}</td>
-                      <td className="py-2 text-muted">
-                        {r.invoice_number ?? "—"}{" "}
-                        {r.source === "agent-ocr" && (
-                          <Chip>
-                            <ScanLine className="mr-1 inline size-3" />
-                            scanned
-                          </Chip>
-                        )}
-                      </td>
-                      <td className="py-2 text-muted">{r.invoice_date ?? "—"}</td>
-                      <td className="tnum py-2 text-right">{money(r.total_cents)}</td>
-                      <td className="py-2">{statusBadge(r.status)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </Zone>
-        </Card>
-      </div>
+      <Toolbar title="Invoices" count={loading ? undefined : rows.length} />
+      {loading ? (
+        <TableSkeleton columns={5} />
+      ) : rows.length === 0 ? (
+        <Empty title="No invoices yet">
+          Send a photo to your agent on WhatsApp to log the first.
+        </Empty>
+      ) : (
+        <>
+          <Table>
+            <thead>
+              <tr>
+                <Th>Supplier</Th>
+                <Th>Number</Th>
+                <Th>Date</Th>
+                <Th num>Total</Th>
+                <Th>Status</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <Tr key={r.id} to={`/invoices/${r.id}`}>
+                  <Td>{r.supplier_name ?? "—"}</Td>
+                  <Td muted>
+                    <span className="inline-flex items-center gap-2">
+                      {r.invoice_number ?? "—"}
+                      {r.source === "agent-ocr" && (
+                        <Chip>
+                          <ScanLine className="size-3.5" />
+                          Scanned
+                        </Chip>
+                      )}
+                    </span>
+                  </Td>
+                  <Td muted className="tnum">{r.invoice_date ?? "—"}</Td>
+                  <Td num>{money(r.total_cents)}</Td>
+                  <Td>{statusBadge(r.status)}</Td>
+                </Tr>
+              ))}
+            </tbody>
+          </Table>
+          <Note>Supplier invoices. Most arrive already scanned by your agent.</Note>
+        </>
+      )}
     </>
   );
 }
@@ -109,83 +119,81 @@ export function InvoiceDetailPage({ id }: { id: string }) {
   return (
     <>
       <Toolbar
-        title={
-          <button className="flex items-center gap-2" onClick={() => navigate("/invoices")}>
-            <ArrowLeft className="size-4 text-muted" />
-            {data?.invoice.invoice_number ?? "Invoice"}
-          </button>
-        }
+        back={{ label: "Invoices", to: "/invoices" }}
+        title={data?.invoice.invoice_number ?? "Invoice"}
         action={
           pending && (
             <Button variant="primary" onClick={reconcile} disabled={busy}>
-              <Check className="size-4" />
+              <Check />
               {busy ? "Reconciling…" : "Reconcile"}
             </Button>
           )
         }
       />
-      <div className="mx-auto max-w-3xl space-y-6 p-6">
+      <div className="mx-auto max-w-3xl space-y-4 p-6">
         {loading || !data ? (
-          <p className="text-sm text-muted">Loading…</p>
+          <div aria-busy="true" aria-label="Loading" className="space-y-4">
+            <div className="h-24 animate-pulse rounded-md bg-sunken" />
+            <div className="h-64 animate-pulse rounded-md bg-sunken" />
+          </div>
         ) : (
-          <Card>
-            <Zone eyebrow="Invoice">
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="text-sm text-foreground">
+          <>
+            <Card>
+              <div className="flex items-center justify-between gap-4 px-5 py-4">
+                <div className="min-w-0">
+                  <div className="truncate text-[1.0625rem] leading-snug font-semibold text-foreground">
                     {data.invoice.supplier_name ?? "Unknown supplier"}
                   </div>
-                  <div className="text-xs text-muted">
+                  <div className="tnum text-[0.8125rem] text-muted">
                     {data.invoice.invoice_date ?? "—"}
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="tnum text-lg font-bold">
+                <div className="flex shrink-0 items-center gap-2">
+                  <span className="tnum text-xl font-semibold">
                     {money(data.invoice.total_cents)}
                   </span>
                   {statusBadge(data.invoice.status)}
                 </div>
               </div>
-            </Zone>
-            <Zone eyebrow={`Line items · ${data.lines.length}`}>
-              <table className="w-full text-sm">
+            </Card>
+            <Card>
+              <CardTitle count={data.lines.length}>Line items</CardTitle>
+              <table className="w-full border-collapse text-[0.8125rem]">
                 <thead>
-                  <tr className="text-left text-xs font-semibold uppercase tracking-wide text-muted">
-                    <th className="py-2">Item</th>
-                    <th className="py-2 text-right">Qty</th>
-                    <th className="py-2 text-right">Unit cost</th>
-                    <th className="py-2 text-right">Total</th>
+                  <tr>
+                    <th className="h-8 border-b border-rule pl-5 text-left font-medium text-muted">Item</th>
+                    <th className="h-8 border-b border-rule px-3 text-right font-medium text-muted">Qty</th>
+                    <th className="h-8 border-b border-rule px-3 text-right font-medium text-muted">Unit cost</th>
+                    <th className="h-8 border-b border-rule pr-5 text-right font-medium text-muted">Total</th>
                   </tr>
                 </thead>
                 <tbody>
                   {data.lines.map((l) => (
-                    <tr key={l.id} className="border-t border-border">
-                      <td className="py-2">
-                        <div className="text-foreground">
+                    <tr key={l.id} className="border-b border-rule last:border-0">
+                      <td className="py-1.5 pl-5">
+                        <div className="flex items-center gap-2 text-foreground">
                           {l.ingredient_name ?? l.description}
+                          {!l.ingredient_name && <Chip>Unmatched</Chip>}
                         </div>
                         {l.ingredient_name && (
-                          <div className="text-xs text-muted">{l.description}</div>
+                          <div className="text-[0.8125rem] text-muted">{l.description}</div>
                         )}
-                        {!l.ingredient_name && <Chip>unmatched</Chip>}
                       </td>
-                      <td className="tnum py-2 text-right text-muted">
-                        {qty(l.qty, l.unit)}
-                      </td>
-                      <td className="tnum py-2 text-right">{money(l.unit_cost_cents)}</td>
-                      <td className="tnum py-2 text-right">{money(l.line_total_cents)}</td>
+                      <td className="tnum px-3 text-right text-muted">{qty(l.qty, l.unit)}</td>
+                      <td className="tnum px-3 text-right">{money(l.unit_cost_cents)}</td>
+                      <td className="tnum pr-5 text-right">{money(l.line_total_cents)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
               {pending && (
-                <p className="mt-3 text-xs text-muted">
+                <p className="border-t border-rule px-5 py-3 text-[0.8125rem] text-muted">
                   Reconciling pushes each matched line's unit cost onto the ingredient and
                   records it in price history.
                 </p>
               )}
-            </Zone>
-          </Card>
+            </Card>
+          </>
         )}
       </div>
     </>
